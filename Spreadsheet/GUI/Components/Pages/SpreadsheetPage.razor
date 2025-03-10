@@ -1,0 +1,141 @@
+﻿@namespace GUI.Client.Pages
+@page "/sheets"
+@using System.Diagnostics
+@using Microsoft.JSInterop
+@rendermode InteractiveServer
+@inherits LayoutComponentBase
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Spreadsheet</PageTitle>
+
+
+<span>
+    <button class="btn btn-primary" @onclick="SaveFile">Save</button>
+    <label>Load</label><InputFile type="file" OnChange="HandleFileChooser" />
+</span>
+
+<div>
+    <label style="font-weight: bold; font-size: 20px;">CellClick: @corrdinatey @corrdinatex</label>
+</div>
+
+<div>
+    <label style="font-weight: bold; ">Cell Content (editable):</label>
+    <input type="text" @bind="CellsBackingStore[rowSelected, colSelected]" />
+    <label></label>
+    <label style="font-weight: bold;">Cell Value:</label>
+    <input type="text" readonly
+           value="@CellsBackingStore[rowSelected, colSelected]" />
+    
+</div>
+
+<div>
+    <div class="table-container">
+        <div class="scrollable">
+            <table class="table table-bordered">
+                <thead>
+                    <tr class="fixed-header">
+                        <th scope="col">&nbsp;</th>
+                        @for ( int col = 0; col < COLS; col++ )
+                        {
+                            <th scope="col">@Alphabet[col]</th>
+                        }
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @for ( int row = 0; row < ROWS; row++ )
+                    {
+                        <tr style="padding:0px !important;">
+                            <th style="padding:0px !important;" scope="row" class="fixed-column">@(row+1)</th>
+                            @for ( int col = 0; col < COLS; col++ )
+                            {
+                                int r = row;
+                                int c = col;
+
+                                <td @onclick="() => CellClicked(r,c)" style="padding:0px !important;">
+                                    <p class="spreadcell"> @CellsBackingStore[r, c]  </p>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .spreadcell {
+        width: 150px;
+        height: 40px;
+    }
+
+    .table-container {
+        overflow-x: auto;
+    }
+
+    .fixed-header {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background-color: #ffffff !important;
+    }
+
+    .fixed-column {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background-color: #ffffff !important;
+    }
+
+    .scrollable {
+        white-space: nowrap; /* Ensures no line breaks within cells */
+        width: 1000px;
+        height: 500px;
+        margin: -1px;
+    }
+</style>
+
+
+<script type="text/javascript">
+    function focusElement(id) {
+        console.log(`looking for: ${id}`);
+        var element = document.getElementById(id);
+        if (element) {
+            console.log(`focusing element: ${id} ${element}`)
+            element.focus();
+        }
+    }
+
+    window.addKeyPressListener = function (dotNetObject) {
+        console.log("registering key press event handler");
+        document.addEventListener('keydown', function (event) {
+            console.log(`got key: ${event.key}`);
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+                event.preventDefault(); // Prevent arrow keys from scrolling
+            }
+            dotNetObject.invokeMethodAsync('HandleKeyPress', event.key);
+        });
+    };
+
+    function downloadFile(fileName, fileContent) {
+        console.log(`download file ${fileName}`);
+        // Create a blob with the file content
+        const blob = new Blob([fileContent], { type: "text/plain" });
+
+        // Create a link element
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+
+        // Append the anchor element to the body
+        document.body.appendChild(a);
+
+        // Click the link to trigger download
+        a.click();
+
+        // Remove the anchor element from the DOM
+        document.body.removeChild(a);
+    }
+
+</script>
