@@ -99,8 +99,8 @@ public partial class SpreadsheetPage
     /// </summary>
     private async void SaveFile()
     {
-        await JSRuntime.InvokeVoidAsync( "downloadFile", FileSaveName, 
-            "replace this with the json representation of the current spreadsheet" );
+        await JSRuntime.InvokeVoidAsync("downloadFile", FileSaveName,
+            this.sheet.GetJsonRepresentation());
     }
 
     /// <summary>
@@ -130,7 +130,7 @@ public partial class SpreadsheetPage
                 // fileContent will contain the contents of the loaded file
                 fileContent = await reader.ReadToEndAsync();
 
-                // TODO: Use the loaded fileContent to replace the current spreadsheet
+                this.sheet.LoadFromJson( fileContent );
 
                 StateHasChanged();
             }

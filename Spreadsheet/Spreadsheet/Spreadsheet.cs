@@ -482,6 +482,99 @@ public class Spreadsheet
     }
 
     /// <summary>
+    /// Generates a JSON representation of the spreadsheet, including all non-empty cells.
+    /// </summary>
+    /// <returns>
+    /// A JSON string representing the spreadsheet, where each cell is stored with its name
+    /// and content (either a string, double, or formula).
+    /// </returns>
+    /// <exception cref="SpreadsheetReadWriteException">
+    /// Thrown if a cell contains an invalid content type.
+    /// </exception>
+    public string GetJsonRepresentation()
+    {
+        var cellsDictionary = new Dictionary<string, Dictionary<string, string>>();
+
+        foreach (var cell in cells)
+        {
+            string stringForm;
+            if (cell.Value is double d)
+            {
+                stringForm = d.ToString();
+            }
+            else if (cell.Value is string s)
+            {
+                stringForm = s;
+            }
+            else if (cell.Value is Formula f)
+            {
+                stringForm = "=" + f.ToString();
+            }
+            else
+            {
+                throw new SpreadsheetReadWriteException("Invalid cell content");
+            }
+
+            cellsDictionary[cell.Key] = new Dictionary<string, string>
+        {
+            { "StringForm", stringForm }
+        };
+        }
+
+        var output = new Dictionary<string, object>
+    {
+        { "Cells", cellsDictionary }
+    };
+
+        return JsonSerializer.Serialize(output, new JsonSerializerOptions { WriteIndented = true });
+    }
+
+    /// <summary>
+    /// Loads the spreadsheet from a JSON string and updates the current spreadsheet state.
+    /// </summary>
+    /// <param name="json">The JSON string representing a saved spreadsheet.</param>
+    /// <exception cref="SpreadsheetReadWriteException">
+    /// Thrown if the JSON format is invalid or cannot be parsed.
+    /// </exception>
+    public void LoadFromJson(string json)
+    {
+        try
+        {
+            var data = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, Dictionary<string, string>>>>(json);
+
+            if (data == null)
+            {
+                throw new SpreadsheetReadWriteException("Empty data in JSON.");
+            }
+
+            if (!data.ContainsKey("Cells"))
+            {
+                throw new SpreadsheetReadWriteException("Invalid file format.");
+            }
+
+            // clear the old datas to store the new datas
+            this.cells.Clear();
+            this.dependencyGraph = new DependencyGraph();
+
+            foreach (var cell in data["Cells"])
+            {
+                string name = cell.Key;
+                string content = cell.Value["StringForm"];
+
+                SetContentsOfCell(name, content);
+            }
+
+            Changed = false;
+        }
+        catch (Exception e)
+        {
+            throw new SpreadsheetReadWriteException("Error loading spreadsheet: " + e.Message);
+        }
+    }
+
+
+
+    /// <summary>
     ///   <para>
     ///     Return the value of the named cell.
     ///   </para>
