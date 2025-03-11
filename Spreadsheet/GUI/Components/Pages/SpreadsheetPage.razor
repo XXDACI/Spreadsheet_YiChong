@@ -20,11 +20,12 @@
 
 <div>
     <label style="font-weight: bold; ">Cell Content (editable):</label>
-    <input type="text" @bind="CellsBackingStore[rowSelected, colSelected]" />
+    <input type="text" @bind="CellsBackingStore[rowSelected, colSelected]" 
+                       @bind:after="UpdateCellContent" />
     <label></label>
     <label style="font-weight: bold;">Cell Value:</label>
     <input type="text" readonly
-           value="@CellsBackingStore[rowSelected, colSelected]" />
+           value="@value[rowSelected, colSelected]" />
     
 </div>
 
@@ -52,8 +53,9 @@
                                 int r = row;
                                 int c = col;
 
-                                <td @onclick="() => CellClicked(r,c)" style="padding:0px !important;">
-                                    <p class="spreadcell"> @CellsBackingStore[r, c]  </p>
+                                <td @onclick="() => CellClicked(r,c)" @ondblclick="() => CellDoubleClick(r, c)" style="padding:0px !important;">
+                                    <p class="spreadcell"> @value[r, c]  </p>
+
                                 </td>
                             }
                         </tr>
