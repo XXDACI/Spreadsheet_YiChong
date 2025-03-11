@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using System.Diagnostics;
 using CS3500.Spreadsheet;
+using System.Text.RegularExpressions;
+using CS3500.Formula;
 
 /// <summary>
 /// TODO: Fill in
@@ -44,11 +46,13 @@ public partial class SpreadsheetPage
     /// </summary>
     private string[,] CellsBackingStore { get; set; } = new string[ROWS, COLS];
 
-    private string corrdinatex;
-    private string corrdinatey;
+    private string? corrdinatex;
+    private string? corrdinatey;
     private int rowSelected;
     private int colSelected;
     private Spreadsheet sheet = new Spreadsheet();
+    private bool editingCell;
+    private string[,] value { get; set; } = new string[ROWS, COLS];
 
 
     /// <summary>
@@ -63,8 +67,32 @@ public partial class SpreadsheetPage
         corrdinatey = Alphabet[col].ToString();
         rowSelected = row;
         colSelected = col;
+        editingCell = false;
+        try {
+            var item = sheet.GetCellValue(corrdinatey + corrdinatex);
+            Console.WriteLine(sheet.GetCellValue(corrdinatey + corrdinatex));
+        }catch (Exception ex) {
+            Console.WriteLine(ex.Message); 
+        }
+       
 
-        
+    }
+
+    private void CellDoubleClick(int row, int col) {
+        corrdinatex = (row + 1).ToString();
+        corrdinatey = Alphabet[col].ToString();
+        rowSelected = row;
+        colSelected = col;
+        editingCell = true;
+        try
+        {
+            var item = sheet.GetCellValue(corrdinatey + corrdinatex);
+            Console.WriteLine(sheet.GetCellValue(corrdinatey + corrdinatex));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
     }
 
     private void UpdateCellContent()
@@ -73,24 +101,60 @@ public partial class SpreadsheetPage
 
         string cellName = corrdinatey + corrdinatex;
         ///********************************************************************************************
-        //try
-        //{
-        //    IList<string> recalculated = sheet.SetContentsOfCell(cellName, newContent);
+       
+            
+        IList<string> recalculated = sheet.SetContentsOfCell(cellName, newContent);
 
-        //    foreach (string changedCellName in recalculated)
-        //    {
-        //        (int changedRow, int changedCol) = ParseCellName(changedCellName);
-        //    }
-        //}
-        //catch (Exception ex)
-        //{
-        //    Debug.WriteLine("Error setting cell contents: " + ex.Message);
-        //}
-        /////*********************************************************************************************
+        foreach (string changedCellName in recalculated)
+        {
+            Match match = Regex.Match(changedCellName, @"([a-zA-Z]+)(\d+)");
+
+            (int changedRow, int changedCol) = ((int.Parse(match.Groups[2].Value)) - 1, RowNameToNumber((match.Groups[1].Value).ToUpper()));
+
+            object val = sheet.GetCellValue(changedCellName);
+            value[changedRow, changedCol] = "";
+            if (val is double d)
+            {
+                //CellsBackingStore[rowSelected, colSelected] = d.ToString();
+                value[changedRow, changedCol] = d.ToString();
+            }
+            else if (val is Formula f)
+            {
+                //CellsBackingStore[rowSelected, colSelected] = f.ToString();
+                value[changedRow, changedCol] = f.ToString();
+            }
+            else 
+            {
+                //CellsBackingStore[rowSelected, colSelected] = val?.ToString() ?? "";
+                value[changedRow, changedCol] = val?.ToString() ?? "";
+            }
+        }
+       
+        ///*********************************************************************************************
 
         StateHasChanged();
     }
 
+    /// <summary>
+    /// Converts an Excel-style column name (A, B, ..., Z, AA, AB, ...) into a 1-based column index.
+    /// A -> 1, B -> 2, ..., Z -> 26, AA -> 27, AB -> 28, etc.
+    /// </summary>
+    public static int RowNameToNumber(string colName)
+    {
+        // Make sure it's uppercase for simplicity
+        colName = colName.ToUpperInvariant();
+
+        int result = 0;
+        foreach (char c in colName)
+        {
+            // Shift everything over by 26 (like "multiply by base" in base-26)
+            result *= 26;
+
+            // Add the current letter’s value (A=1, B=2, etc.)
+            result += (c - 'A');
+        }
+        return result;
+    }
 
 
     /// <summary>
