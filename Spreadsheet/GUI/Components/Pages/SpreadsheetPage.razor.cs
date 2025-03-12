@@ -55,7 +55,7 @@ public partial class SpreadsheetPage
     private string[,] value { get; set; } = new string[ROWS, COLS];
 
 
-    /// <summary>
+    /// <summary> 
     /// Handler for when a cell is clicked
     /// </summary>
     /// <param name="row">The row component of the cell's coordinates</param>
@@ -74,9 +74,14 @@ public partial class SpreadsheetPage
         }catch (Exception ex) {
             Console.WriteLine(ex.Message); 
         }
-       
+        //HighLightColor(row, col);
+      
 
     }
+
+    //private void HighLightColor(int row, int col) { 
+
+    //}
 
     private void CellDoubleClick(int row, int col) {
         corrdinatex = (row + 1).ToString();
@@ -95,44 +100,60 @@ public partial class SpreadsheetPage
         }
     }
 
-    private void UpdateCellContent()
+    private async void UpdateCellContent()
     {
         string newContent = CellsBackingStore[rowSelected, colSelected];
 
         string cellName = corrdinatey + corrdinatex;
-        ///********************************************************************************************
+
+
+            ///********************************************************************************************
        
             
-        IList<string> recalculated = sheet.SetContentsOfCell(cellName, newContent);
+            IList<string> recalculated = sheet.SetContentsOfCell(cellName, newContent);
 
-        foreach (string changedCellName in recalculated)
-        {
-            Match match = Regex.Match(changedCellName, @"([a-zA-Z]+)(\d+)");
+            foreach (string changedCellName in recalculated)
+            {
+                Match match = Regex.Match(changedCellName, @"([a-zA-Z]+)(\d+)");
 
-            (int changedRow, int changedCol) = ((int.Parse(match.Groups[2].Value)) - 1, RowNameToNumber((match.Groups[1].Value).ToUpper()));
+                (int changedRow, int changedCol) = ((int.Parse(match.Groups[2].Value)) - 1, RowNameToNumber((match.Groups[1].Value).ToUpper()));
 
-            object val = sheet.GetCellValue(changedCellName);
-            value[changedRow, changedCol] = "";
-            if (val is double d)
-            {
-                //CellsBackingStore[rowSelected, colSelected] = d.ToString();
-                value[changedRow, changedCol] = d.ToString();
+                object val = sheet.GetCellValue(changedCellName);
+                if (val is double d)
+                {
+                    //CellsBackingStore[rowSelected, colSelected] = d.ToString();
+                    value[changedRow, changedCol] = d.ToString();
+                }
+                else if (val is Formula f)
+                {
+                    //CellsBackingStore[rowSelected, colSelected] = f.ToString();
+                    value[changedRow, changedCol] = f.ToString();
+                }
+                else if (val is FormulaError) {
+                    await ShowErrorAlert("This is My Error!!!");
+                    value[changedRow, changedCol] = val?.ToString() ?? "";
+
+                }
+                else
+                {
+                    //CellsBackingStore[rowSelected, colSelected] = val?.ToString() ?? "";
+                    value[changedRow, changedCol] = val?.ToString() ?? "";
+                }
             }
-            else if (val is Formula f)
-            {
-                //CellsBackingStore[rowSelected, colSelected] = f.ToString();
-                value[changedRow, changedCol] = f.ToString();
-            }
-            else 
-            {
-                //CellsBackingStore[rowSelected, colSelected] = val?.ToString() ?? "";
-                value[changedRow, changedCol] = val?.ToString() ?? "";
-            }
-        }
        
-        ///*********************************************************************************************
+            ///*********************************************************************************************
 
-        StateHasChanged();
+            StateHasChanged();
+        
+       
+    }
+
+    /// <summary>
+    /// Simple helper to show an error popup via JS alert().
+    /// </summary>
+    private async Task ShowErrorAlert(string errorMsg)
+    {
+        await JSRuntime.InvokeVoidAsync("alert", errorMsg);
     }
 
     /// <summary>
@@ -147,10 +168,9 @@ public partial class SpreadsheetPage
         int result = 0;
         foreach (char c in colName)
         {
-            // Shift everything over by 26 (like "multiply by base" in base-26)
+            
             result *= 26;
 
-            // Add the current letter’s value (A=1, B=2, etc.)
             result += (c - 'A');
         }
         return result;
@@ -195,6 +215,7 @@ public partial class SpreadsheetPage
                 fileContent = await reader.ReadToEndAsync();
 
                 this.sheet.LoadFromJson( fileContent );
+                // update webpage set @value and @BackStore
 
                 StateHasChanged();
             }
