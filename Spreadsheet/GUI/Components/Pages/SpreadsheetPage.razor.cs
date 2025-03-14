@@ -62,7 +62,7 @@ public partial class SpreadsheetPage
     ///   <para> Gets or sets the data for all of the cells in the spreadsheet GUI. </para>
     ///   <remarks>Backing Store for HTML</remarks>
     /// </summary>
-    private string[,] CellsBackingStore { get; set; } = new string[ROWS, COLS];
+    private string?[,] CellsBackingStore { get; set; } = new string?[ROWS, COLS];
 
     /// <summary>
     /// The row coordinate of the currently selected cell.
@@ -304,6 +304,8 @@ public partial class SpreadsheetPage
         catch ( Exception e )
         {
             Debug.WriteLine( "an error occurred while loading the file..." + e );
+            this.errorMessage = $"file info error: {e.Message}";
+            StateHasChanged();
         }
     }
 
