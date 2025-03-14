@@ -77,14 +77,16 @@ public partial class SpreadsheetPage
         }catch (Exception ex) {
             Console.WriteLine(ex.Message); 
         }
-        //HighLightColor(row, col);
-      
 
     }
 
-    //private void HighLightColor(int row, int col) { 
-
-    //}
+    private void clearSpreadSheet()
+    {
+        sheet = new Spreadsheet();
+        CellsBackingStore = new string[ROWS, COLS];
+        value = new string[ROWS, COLS];
+        oldvalue = new string[ROWS, COLS];
+    }
 
     private void CellDoubleClick(int row, int col) {
         corrdinatex = (row + 1).ToString();
@@ -100,6 +102,8 @@ public partial class SpreadsheetPage
         catch (Exception ex)
         {
             Console.WriteLine(ex.Message);
+            CellsBackingStore = new string[ROWS, COLS];
+            value = new string[ROWS, COLS];
         }
     }
 
@@ -116,49 +120,42 @@ public partial class SpreadsheetPage
 
         string cellName = corrdinatey + corrdinatex;
 
-
-            ///********************************************************************************************
-       
+        ///********************************************************************************************
             
-            IList<string> recalculated = sheet.SetContentsOfCell(cellName, newContent);
+        IList<string> recalculated = sheet.SetContentsOfCell(cellName, newContent);
 
-            foreach (string changedCellName in recalculated)
+        foreach (string changedCellName in recalculated)
+        {
+            Match match = Regex.Match(changedCellName, @"([a-zA-Z]+)(\d+)");
+
+            (int changedRow, int changedCol) = ((int.Parse(match.Groups[2].Value)) - 1, RowNameToNumber((match.Groups[1].Value).ToUpper()));
+
+            object val = sheet.GetCellValue(changedCellName);
+
+            if (val is double d)
             {
-                Match match = Regex.Match(changedCellName, @"([a-zA-Z]+)(\d+)");
-
-                (int changedRow, int changedCol) = ((int.Parse(match.Groups[2].Value)) - 1, RowNameToNumber((match.Groups[1].Value).ToUpper()));
-
-                object val = sheet.GetCellValue(changedCellName);
-                if (val is double d)
-                {
-                    //CellsBackingStore[rowSelected, colSelected] = d.ToString();
-                    value[changedRow, changedCol] = d.ToString();
-                    oldvalue[changedRow, changedCol] = d.ToString();
-                }
-                else if (val is Formula f)
-                {
-                    //CellsBackingStore[rowSelected, colSelected] = f.ToString();
-                    value[changedRow, changedCol] = f.ToString();
-                    oldvalue[changedRow, changedCol] = newContent;
-                }
-                else if (val is FormulaError) {
-                    await ShowErrorAlert("Error: " + val.ToString());
-                    //value[changedRow, changedCol] = val?.ToString() ?? "";
-                    CellsBackingStore[changedRow, changedCol] = oldvalue[changedRow, changedCol];
-
-                }
-                else
-                {
-                    //CellsBackingStore[rowSelected, colSelected] = val?.ToString() ?? "";
-                    value[changedRow, changedCol] = val?.ToString() ?? "";
-                    oldvalue[changedRow, changedCol] = newContent;
-                }
+                value[changedRow, changedCol] = d.ToString();
+                oldvalue[changedRow, changedCol] = d.ToString();
             }
+            else if (val is Formula f)
+            {
+                value[changedRow, changedCol] = f.ToString();
+                oldvalue[changedRow, changedCol] = newContent;
+            }
+            else if (val is FormulaError) {
+                await ShowErrorAlert("Error: " + val.ToString());
+                CellsBackingStore[changedRow, changedCol] = oldvalue[changedRow, changedCol];
+            }
+            else
+            {
+                value[changedRow, changedCol] = val?.ToString() ?? "";
+                oldvalue[changedRow, changedCol] = newContent;
+            }
+        }
        
-            ///*********************************************************************************************
+        ///*********************************************************************************************
 
-            StateHasChanged();
-        
+        StateHasChanged();
        
     }
 
@@ -176,7 +173,6 @@ public partial class SpreadsheetPage
     /// </summary>
     public static int RowNameToNumber(string colName)
     {
-        // Make sure it's uppercase for simplicity
         colName = colName.ToUpperInvariant();
 
         int result = 0;
@@ -222,20 +218,19 @@ public partial class SpreadsheetPage
                 if (!file.Name.EndsWith(".sprd", StringComparison.OrdinalIgnoreCase))
                 {
                     this.errorMessage = "Invalid file format, please upload a \".sprd\" file.";
-                    StateHasChanged(); // redraw the GUI for this error message
+                    StateHasChanged(); 
                     return;
                 }
 
                 using var stream = file.OpenReadStream();
                 using var reader = new StreamReader(stream);
 
-                // fileContent will contain the contents of the loaded file
                 fileContent = await reader.ReadToEndAsync();
 
                 this.sheet.LoadFromJson( fileContent );
-                // update webpage set @value and @BackStore
 
                 HashSet<string> allkeys = (HashSet<string>)this.sheet.GetNamesOfAllNonemptyCells();
+
                 foreach (string cellName in allkeys) {
 
                     int col = RowNameToNumber(cellName.Substring(0, 1));
@@ -245,7 +240,7 @@ public partial class SpreadsheetPage
                 }
 
 
-                this.errorMessage = ""; // clear the errormessage
+                this.errorMessage = "";
 
                 StateHasChanged();
             }
