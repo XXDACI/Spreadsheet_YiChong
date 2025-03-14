@@ -45,7 +45,7 @@ public partial class SpreadsheetPage
     ///   <para> Gets or sets the data for all of the cells in the spreadsheet GUI. </para>
     ///   <remarks>Backing Store for HTML</remarks>
     /// </summary>
-    private string[,] CellsBackingStore { get; set; } = new string[ROWS, COLS];
+    private string?[,] CellsBackingStore { get; set; } = new string?[ROWS, COLS];
 
     private string? corrdinatex;
     private string? corrdinatey;
@@ -53,8 +53,8 @@ public partial class SpreadsheetPage
     private int colSelected;
     private Spreadsheet sheet = new Spreadsheet();
     private bool editingCell;
-    private string[,] value { get; set; } = new string[ROWS, COLS];
-    private string[,] oldvalue { get; set; } = new string[ROWS, COLS];
+    private string?[,] value { get; set; } = new string?[ROWS, COLS];
+    private string?[,] oldvalue { get; set; } = new string?[ROWS, COLS];
 
     private string errorMessage = ""; //set the error message for every kinda error
 
