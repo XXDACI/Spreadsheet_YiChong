@@ -234,6 +234,17 @@ public partial class SpreadsheetPage
 
                 this.sheet.LoadFromJson( fileContent );
                 // update webpage set @value and @BackStore
+
+                HashSet<string> allkeys = (HashSet<string>)this.sheet.GetNamesOfAllNonemptyCells();
+                foreach (string cellName in allkeys) {
+
+                    int col = RowNameToNumber(cellName.Substring(0, 1));
+                    int row = int.Parse(cellName.Substring(1,cellName.Length - 1)) - 1;
+                    CellsBackingStore[row, col] = sheet.GetCellContents(cellName).ToString();
+                    value[row, col] = sheet.GetCellValue(cellName).ToString();
+                }
+
+
                 this.errorMessage = ""; // clear the errormessage
 
                 StateHasChanged();
