@@ -13,7 +13,8 @@
 <span>
     <button class="btn btn-primary" @onclick="SaveFile">Save</button>
     <label>Load</label><InputFile type="file" OnChange="HandleFileChooser" />
-    <button class="btn btn-primary" @onclick="clickChangeToDarkMod">Dark</button>
+    <button class="btn btn-primary" @onclick="changeToDarkMod">Dark</button>
+    <button class="btn btn-primary" @onclick="displayFormula">Display Formula</button>
 
 </span>
 
@@ -26,12 +27,12 @@
 <div>
     <label style="font-weight: bold; ">Cell Content (editable):</label>
     <input type="text" @bind="CellsBackingStore[rowSelected, colSelected]" 
-                       @bind:after="UpdateCellContent" />
+    @bind:after="UpdateCellContent" />
     <label></label>
     <label style="font-weight: bold;">Cell Value:</label>
     <input type="text" readonly
-           value="@value[rowSelected, colSelected]" />
-    
+    value="@value[rowSelected, colSelected]" />
+
 </div>
 
 
@@ -61,8 +62,14 @@
                                 int c = col;
 
                                 <td @onclick="() => CellClicked(r,c)" @ondblclick="() => CellDoubleClick(r, c)" style="padding:0px !important;">
-                                    <p class="spreadcell"> @value[r, c]  </p>
-
+                                    @if (!formulaMode) {
+                                        <p class="spreadcell"> @value[r, c]  </p>
+                                    }
+                                    else{
+                                        <input type="text" @bind="CellsBackingStore[r, c]"
+                                               @bind:after="UpdateCellContent" />
+                                    }
+                                   
                                 </td>
                             }
                         </tr>
@@ -101,7 +108,7 @@
         position: sticky;
         left: 0;
         z-index: 1;
-        background-color: #ffffff !important;
+        
     }
 
     .scrollable {
@@ -109,7 +116,23 @@
         width: 1000px;
         height: 500px;
         margin: -1px;
+      
     }
+
+    .dark-theme1 {
+        background-color: black !important;
+        color: white !important;
+    }
+
+    .dark-theme2 {
+        background-color: dimgray !important;
+        color: white !important;
+    }
+
+    .dark-theme3 {
+        color: white !important;
+    }
+
 </style>
 
 
@@ -124,11 +147,38 @@
         }
     }
 
-    function clickChangeToDarkMod(){
-        const element = Document.getElementsByTagName("main");
-        if(element){
-            console.log("ctest --", element);
-        } 
+    function clickChangeToDarkMod() {
+        const mainElements = document.getElementsByTagName("main");
+        if (mainElements.length > 0) {
+            const main = mainElements[0];
+            main.classList.toggle("dark-theme1");
+        }
+
+        const thElements = document.getElementsByTagName("th");
+        for (let i = 0; i < thElements.length; i++) {
+            thElements[i].classList.toggle("dark-theme2");
+        }
+
+        // const pElements = document.getElementsByTagName("p");
+        // for (let i = 0; i < pElements.length; i++) {
+        //     pElements[i].classList.toggle("dark-theme3");
+        // }
+
+        const pElements = document.getElementsByTagName("p");
+        for (let i = 0; i < pElements.length; i++) {
+            pElements[i].classList.toggle("dark-theme3");
+        }
+
+        const inputElements = document.getElementsByTagName("input");
+        for (let i = 0; i < inputElements.length; i++) {
+            inputElements[i].classList.toggle("dark-theme1");
+        }
+
+        const tableContainerElements = document.getElementsByTagName("div.table-container");
+        if (tableContainerElements.length > 0) {
+            const tableContainer = tableContainerElements[0];
+            tableContainer.classList.toggle("dark-theme1");
+        }
     }
 
     window.addKeyPressListener = function (dotNetObject) {
@@ -141,6 +191,9 @@
             dotNetObject.invokeMethodAsync('HandleKeyPress', event.key);
         });
     };
+
+
+
 
     function downloadFile(fileName, fileContent) {
         console.log(`download file ${fileName}`);
