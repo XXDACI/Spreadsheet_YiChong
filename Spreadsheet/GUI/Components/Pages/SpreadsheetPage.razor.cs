@@ -39,24 +39,89 @@ public partial class SpreadsheetPage
     /// </summary>
     private string FileSaveName { get; set; } = "Spreadsheet.sprd";
 
+    /// <summary>
+    /// Indicates whether the spreadsheet cells are displayed in “formula mode” 
+    /// rather than showing evaluated values. 
+    /// <list type="bullet">
+    ///   <item><description><c>true</c> means cells show their formulas.</description></item>
+    ///   <item><description><c>false</c> means cells display their evaluated values.</description></item>
+    /// </list>
+    /// </summary>
     private bool formulaMode = false;
+
+    /// <summary>
+    /// Indicates whether the “dark mode” theme is currently enabled.
+    /// <list type="bullet">
+    ///   <item><description><c>true</c> means the UI is shown in dark mode.</description></item>
+    ///   <item><description><c>false</c> means the UI is in light mode.</description></item>
+    /// </list>
+    /// </summary>
     private bool darkModeOn = false;
+
     /// <summary>
     ///   <para> Gets or sets the data for all of the cells in the spreadsheet GUI. </para>
     ///   <remarks>Backing Store for HTML</remarks>
     /// </summary>
     private string[,] CellsBackingStore { get; set; } = new string[ROWS, COLS];
 
+    /// <summary>
+    /// The row coordinate of the currently selected cell.
+    /// </summary>
     private string? corrdinatex;
+
+    /// <summary>
+    /// The column coordinate of the currently selected cell.
+    /// </summary>
     private string? corrdinatey;
+
+    /// <summary>
+    /// The row index of the currently selected cell.
+    /// </summary>
     private int rowSelected;
+
+    /// <summary>
+    /// The column index of the currently selected cell.
+    /// </summary>
     private int colSelected;
+
+    /// <summary>
+    /// initializing spreadsheet.
+    /// </summary>
     private Spreadsheet sheet = new Spreadsheet();
+
+    /// <summary>
+    /// Indicates if the user is currently editing a cell.
+    /// </summary>
     private bool editingCell;
+
+    /// <summary>
+    /// 2D array that stores the computed or displayed value for each cell.
+    /// </summary>
     private string[,] value { get; set; } = new string[ROWS, COLS];
+
+    /// <summary>
+    /// 2D array that stores the old value for each cell, used to revert
+    /// if a formula error occurs.
+    /// </summary>
     private string[,] oldvalue { get; set; } = new string[ROWS, COLS];
 
-    private string errorMessage = ""; //set the error message for every kinda error
+    /// <summary>
+    /// Holds any error message to be displayed in the UI.
+    /// </summary>
+    private string errorMessage = "";
+
+    /// <summary>
+    /// On component initialization, default to (row=0, col=0) => A1
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        rowSelected = 0;
+        colSelected = 0;
+        corrdinatey = Alphabet[colSelected].ToString(); 
+        corrdinatex = (rowSelected + 1).ToString();    
+
+        base.OnInitialized();
+    }
 
     /// <summary> 
     /// Handler for when a cell is clicked
@@ -65,21 +130,18 @@ public partial class SpreadsheetPage
     /// <param name="col">The column component of the cell's coordinates</param>
     private void CellClicked( int row, int col )
     {
-
-        corrdinatex = (row+1).ToString();
-        corrdinatey = Alphabet[col].ToString();
         rowSelected = row;
         colSelected = col;
-        editingCell = false;
-        try {
-            var item = sheet.GetCellValue(corrdinatey + corrdinatex);
-            Console.WriteLine(sheet.GetCellValue(corrdinatey + corrdinatex));
-        }catch (Exception ex) {
-            Console.WriteLine(ex.Message); 
-        }
 
+        corrdinatex = (row + 1).ToString();    
+        corrdinatey = Alphabet[col].ToString();  
+        editingCell = false;
     }
 
+    /// <summary>
+    /// Clears the entire spreadsheet by resetting the underlying model and
+    /// re-initializing local 2D arrays used to store cell contents and values.
+    /// </summary>
     private void clearSpreadSheet()
     {
         sheet = new Spreadsheet();
@@ -88,40 +150,36 @@ public partial class SpreadsheetPage
         oldvalue = new string[ROWS, COLS];
     }
 
-    private void CellDoubleClick(int row, int col) {
-        corrdinatex = (row + 1).ToString();
-        corrdinatey = Alphabet[col].ToString();
-        rowSelected = row;
-        colSelected = col;
-        editingCell = true;
-        try
-        {
-            var item = sheet.GetCellValue(corrdinatey + corrdinatex);
-            Console.WriteLine(sheet.GetCellValue(corrdinatey + corrdinatex));
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex.Message);
-            CellsBackingStore = new string[ROWS, COLS];
-            value = new string[ROWS, COLS];
-        }
-    }
-
-    private async Task displayFormula() {
+    /// <summary>
+    /// Toggles the display mode between showing formulas and showing evaluated cell values.
+    /// Also synchronizes the local <c>darkModeOn</c> field with the JS runtime, and updates the
+    /// display-mode button text.
+    /// </summary>
+    /// <returns>An awaitable task.</returns>
+    private async Task displayFormula() 
+    {
         formulaMode = !formulaMode;
         darkModeOn =  await JSRuntime.InvokeAsync<bool>("getDarkModeState");
         await JSRuntime.InvokeVoidAsync("changeDisplayModeText");
     }
 
+    /// <summary>
+    /// Triggered after the user finishes editing a cell. Updates the underlying Spreadsheet model,
+    /// recalculates any dependent cells, handles formula errors, and updates the UI state.
+    /// </summary>
     private async void UpdateCellContent()
     {
-        
+        if (rowSelected.ToString() == null && colSelected.ToString() == null && corrdinatex == null && corrdinatey == null)
+        {
+            rowSelected = 0; 
+            colSelected = 0;
+            corrdinatey = "A"; 
+            corrdinatex = "1";
+        }
         string newContent = CellsBackingStore[rowSelected, colSelected];
 
         string cellName = corrdinatey + corrdinatex;
 
-        ///********************************************************************************************
-            
         IList<string> recalculated = sheet.SetContentsOfCell(cellName, newContent);
 
         foreach (string changedCellName in recalculated)
@@ -152,8 +210,6 @@ public partial class SpreadsheetPage
                 oldvalue[changedRow, changedCol] = newContent;
             }
         }
-       
-        ///*********************************************************************************************
 
         StateHasChanged();
        
@@ -251,8 +307,9 @@ public partial class SpreadsheetPage
         }
     }
 
-
-
+    /// <summary>
+    /// Toggles the UI between dark mode and light mode by invoking a JavaScript function.
+    /// </summary>
     private async Task changeToDarkMod()
     {
         darkModeOn = await JSRuntime.InvokeAsync<bool>("clickChangeToDarkMod");

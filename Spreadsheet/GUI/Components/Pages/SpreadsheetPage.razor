@@ -72,7 +72,7 @@
                                 int r = row;
                                 int c = col;
 
-                                <td @onclick="() => CellClicked(r,c)" @ondblclick="() => CellDoubleClick(r, c)" style="padding:0px !important;">
+                                <td @onclick="() => CellClicked(r,c)" style="padding:0px !important;">
                                     @if (!formulaMode) {
                                         @if (!darkModeOn) {
                                             <p class="spreadcell"> @value[r, c]  </p>
@@ -109,14 +109,6 @@
     </div>
 </div>
 
-
-
-
-
-
-
-
-
 <style>
     .spreadcell {
         width: 150px;
@@ -137,7 +129,6 @@
         position: sticky;
         left: 0;
         z-index: 1;
-        
     }
 
     .scrollable {
@@ -145,7 +136,6 @@
         width: 1000px;
         height: 500px;
         margin: -1px;
-      
     }
 
     .dark-theme1 {
@@ -163,7 +153,6 @@
     }
 
 </style>
-
 
 <script type="text/javascript">
     var darkModeOn = false;
@@ -232,9 +221,6 @@
             dotNetObject.invokeMethodAsync('HandleKeyPress', event.key);
         });
     };
-
-
-
 
     function downloadFile(fileName, fileContent) {
         console.log(`download file ${fileName}`);
