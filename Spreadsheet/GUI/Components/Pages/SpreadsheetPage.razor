@@ -15,6 +15,7 @@
     <label>Load</label><InputFile type="file" OnChange="HandleFileChooser" />
     <button id="darkModeBtn" class="btn btn-primary" @onclick="changeToDarkMod">Dark</button>
     <button id="displayModeBtn" class="btn btn-primary" @onclick="displayFormula">Formula Display</button>
+    <button id="clearModeBtn" class="btn btn-primary" @onclick="clearSpreadSheet">Clear</button>
 
 </span>
 
@@ -204,7 +205,6 @@
              btn.innerText = "Light"
          }else{
              btn.innerText = "Dark"
-
          }
 
         const mainElements = document.getElementsByTagName("main");
@@ -217,21 +217,6 @@
         for (let i = 0; i < thElements.length; i++) {
             thElements[i].classList.toggle("dark-theme2");
         }
-
-        // const tdElements = document.getElementsByTagName("td");
-        // for (let i = 0; i < tdElements.length; i++) {
-        //     tdElements[i].classList.toggle("dark-theme3");
-        // }
-
-        // const pElements = document.getElementsByTagName("p");
-        // for (let i = 0; i < pElements.length; i++) {
-        //     pElements[i].classList.toggle("dark-theme3");
-        // }
-
-        // const inputElements = document.getElementsByTagName("input");
-        // for (let i = 0; i < inputElements.length; i++) {
-        //     inputElements[i].classList.toggle("dark-theme1");
-        // }
 
         const tableContainerElements = document.getElementsByTagName("div.table-container");
         if (tableContainerElements.length > 0) {
