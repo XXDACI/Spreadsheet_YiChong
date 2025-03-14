@@ -40,6 +40,7 @@ public partial class SpreadsheetPage
     private string FileSaveName { get; set; } = "Spreadsheet.sprd";
 
     private bool formulaMode = false;
+    private bool darkModeOn = false;
     /// <summary>
     ///   <para> Gets or sets the data for all of the cells in the spreadsheet GUI. </para>
     ///   <remarks>Backing Store for HTML</remarks>
@@ -102,8 +103,10 @@ public partial class SpreadsheetPage
         }
     }
 
-    private void displayFormula() {
+    private async Task displayFormula() {
         formulaMode = !formulaMode;
+        darkModeOn =  await JSRuntime.InvokeAsync<bool>("getDarkModeState");
+        await JSRuntime.InvokeVoidAsync("changeDisplayModeText");
     }
 
     private async void UpdateCellContent()
@@ -137,7 +140,7 @@ public partial class SpreadsheetPage
                     //CellsBackingStore[rowSelected, colSelected] = f.ToString();
                     value[changedRow, changedCol] = f.ToString();
                     oldvalue[changedRow, changedCol] = newContent;
-            }
+                }
                 else if (val is FormulaError) {
                     await ShowErrorAlert("Error: " + val.ToString());
                     //value[changedRow, changedCol] = val?.ToString() ?? "";
@@ -241,7 +244,7 @@ public partial class SpreadsheetPage
 
     private async Task changeToDarkMod()
     {
-        await JSRuntime.InvokeVoidAsync("clickChangeToDarkMod");
+        darkModeOn = await JSRuntime.InvokeAsync<bool>("clickChangeToDarkMod");
     }
 
 }

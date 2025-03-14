@@ -13,8 +13,8 @@
 <span>
     <button class="btn btn-primary" @onclick="SaveFile">Save</button>
     <label>Load</label><InputFile type="file" OnChange="HandleFileChooser" />
-    <button class="btn btn-primary" @onclick="changeToDarkMod">Dark</button>
-    <button class="btn btn-primary" @onclick="displayFormula">Display Formula</button>
+    <button id="darkModeBtn" class="btn btn-primary" @onclick="changeToDarkMod">Dark</button>
+    <button id="displayModeBtn" class="btn btn-primary" @onclick="displayFormula">Formula Display</button>
 
 </span>
 
@@ -63,11 +63,29 @@
 
                                 <td @onclick="() => CellClicked(r,c)" @ondblclick="() => CellDoubleClick(r, c)" style="padding:0px !important;">
                                     @if (!formulaMode) {
-                                        <p class="spreadcell"> @value[r, c]  </p>
+                                        @if (!darkModeOn) {
+                                            <p class="spreadcell"> @value[r, c]  </p>
+
+                                        }else{
+                                            <p class="spreadcell dark-theme3"> @value[r, c]  </p>
+
+                                        }
                                     }
                                     else{
-                                        <input type="text" @bind="CellsBackingStore[r, c]"
-                                               @bind:after="UpdateCellContent" />
+
+                                        @if (!darkModeOn)
+                                        {
+                                            <input type="text" @bind="CellsBackingStore[r, c]"
+                                                   @bind:after="UpdateCellContent" />
+
+                                        }
+                                        else
+                                        {
+                                            <input class="dark-theme1" type="text" @bind="CellsBackingStore[r, c]"
+                                                   @bind:after="UpdateCellContent" />
+
+                                        }
+                                       
                                     }
                                    
                                 </td>
@@ -137,6 +155,7 @@
 
 
 <script type="text/javascript">
+    var darkModeOn = false;
     function focusElement(id) {
         console.log(`looking for: ${id}`);
         var element = document.getElementById(id);
@@ -148,6 +167,17 @@
     }
 
     function clickChangeToDarkMod() {
+        console.log("--ctest1 ---")
+        darkModeOn = !darkModeOn;
+         console.log("--ctest1 ---")
+         const btn = document.getElementById("darkModeBtn");
+         if(darkModeOn){
+             btn.innerText = "Light"
+         }else{
+             btn.innerText = "Dark"
+
+         }
+
         const mainElements = document.getElementsByTagName("main");
         if (mainElements.length > 0) {
             const main = mainElements[0];
@@ -159,25 +189,41 @@
             thElements[i].classList.toggle("dark-theme2");
         }
 
+        // const tdElements = document.getElementsByTagName("td");
+        // for (let i = 0; i < tdElements.length; i++) {
+        //     tdElements[i].classList.toggle("dark-theme3");
+        // }
+
         // const pElements = document.getElementsByTagName("p");
         // for (let i = 0; i < pElements.length; i++) {
         //     pElements[i].classList.toggle("dark-theme3");
         // }
 
-        const pElements = document.getElementsByTagName("p");
-        for (let i = 0; i < pElements.length; i++) {
-            pElements[i].classList.toggle("dark-theme3");
-        }
-
-        const inputElements = document.getElementsByTagName("input");
-        for (let i = 0; i < inputElements.length; i++) {
-            inputElements[i].classList.toggle("dark-theme1");
-        }
+        // const inputElements = document.getElementsByTagName("input");
+        // for (let i = 0; i < inputElements.length; i++) {
+        //     inputElements[i].classList.toggle("dark-theme1");
+        // }
 
         const tableContainerElements = document.getElementsByTagName("div.table-container");
         if (tableContainerElements.length > 0) {
             const tableContainer = tableContainerElements[0];
             tableContainer.classList.toggle("dark-theme1");
+        }
+        return darkModeOn
+       
+    }
+
+    function getDarkModeState(){
+        return darkModeOn;
+    }
+
+    function changeDisplayModeText(){
+        const displayBtn = document.getElementById("displayModeBtn")
+        if(displayBtn.innerText == "Formula Display"){
+            displayBtn.innerText = "Value Display";
+        }
+        else{
+            displayBtn.innerText = "Formula Display"
         }
     }
 
