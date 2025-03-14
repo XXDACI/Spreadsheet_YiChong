@@ -54,9 +54,9 @@ public partial class SpreadsheetPage
     private Spreadsheet sheet = new Spreadsheet();
     private bool editingCell;
     private string[,] value { get; set; } = new string[ROWS, COLS];
-
     private string[,] oldvalue { get; set; } = new string[ROWS, COLS];
 
+    private string errorMessage = ""; //set the error message for every kinda error
 
     /// <summary> 
     /// Handler for when a cell is clicked
@@ -217,8 +217,12 @@ public partial class SpreadsheetPage
             if ( eventArgs.FileCount == 1 )
             {
                 var file = eventArgs.File;
-                if ( file is null )
+                if ( file is null ) { return; }
+
+                if (!file.Name.EndsWith(".sprd", StringComparison.OrdinalIgnoreCase))
                 {
+                    this.errorMessage = "Invalid file format, please upload a \".sprd\" file.";
+                    StateHasChanged(); // redraw the GUI for this error message
                     return;
                 }
 
@@ -230,6 +234,7 @@ public partial class SpreadsheetPage
 
                 this.sheet.LoadFromJson( fileContent );
                 // update webpage set @value and @BackStore
+                this.errorMessage = ""; // clear the errormessage
 
                 StateHasChanged();
             }
@@ -247,4 +252,12 @@ public partial class SpreadsheetPage
         darkModeOn = await JSRuntime.InvokeAsync<bool>("clickChangeToDarkMod");
     }
 
+    /// <summary>
+    /// Shut down the error window
+    /// </summary>
+    private void CloseErrorMessage()
+    {
+        this.errorMessage = ""; //clear the error message
+        StateHasChanged(); //redraw
+    }
 }
