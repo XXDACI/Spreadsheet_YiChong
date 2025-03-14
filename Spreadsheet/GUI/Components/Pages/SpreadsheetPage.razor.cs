@@ -54,6 +54,8 @@ public partial class SpreadsheetPage
     private bool editingCell;
     private string[,] value { get; set; } = new string[ROWS, COLS];
 
+    private string errorMessage = ""; //set the error message for every kinda error
+
 
     /// <summary> 
     /// Handler for when a cell is clicked
@@ -203,8 +205,12 @@ public partial class SpreadsheetPage
             if ( eventArgs.FileCount == 1 )
             {
                 var file = eventArgs.File;
-                if ( file is null )
+                if ( file is null ) { return; }
+
+                if (!Regex.IsMatch(file.Name, @"\.sprd$", RegexOptions.IgnoreCase))
                 {
+                    this.errorMessage = "Invalid file format, please upload a \".sprd\" file.";
+                    StateHasChanged(); // redraw the GUI for this error message
                     return;
                 }
 
