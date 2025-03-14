@@ -49,8 +49,8 @@ public partial class SpreadsheetPage
 
     private string? corrdinatex;
     private string? corrdinatey;
-    private int rowSelected;
-    private int colSelected;
+    private int rowSelected = 0;
+    private int colSelected = 0;
     private Spreadsheet sheet = new Spreadsheet();
     private bool editingCell;
     private string?[,] value { get; set; } = new string?[ROWS, COLS];
@@ -248,6 +248,8 @@ public partial class SpreadsheetPage
         catch ( Exception e )
         {
             Debug.WriteLine( "an error occurred while loading the file..." + e );
+            this.errorMessage = $"file info error: {e.Message}";
+            StateHasChanged();
         }
     }
 

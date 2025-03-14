@@ -583,6 +583,7 @@ public class Spreadsheet
     /// <returns>
     ///   Returns the value (as opposed to the contents) of the named cell.  The return
     ///   value should be either a string, a double, or a CS3500.Formula.FormulaError.
+    ///   If current content not exist, will be treat as 0.
     /// </returns>
     /// <exception cref="InvalidNameException">
     ///   If the provided name is invalid, throws an InvalidNameException.
@@ -591,7 +592,8 @@ public class Spreadsheet
     {
         IsValidName(name);
 
-        object content = this.cells[name];
+        if (this.cells == null) { return 0.00; }
+        object content = this.cells.ContainsKey(name) ? this.cells[name] : 0.00;
 
         if (content is Formula)
         {
