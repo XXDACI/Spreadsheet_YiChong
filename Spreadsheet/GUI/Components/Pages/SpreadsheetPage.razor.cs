@@ -39,7 +39,7 @@ public partial class SpreadsheetPage
     /// </summary>
     private string FileSaveName { get; set; } = "Spreadsheet.sprd";
 
-
+    private bool formulaMode = false;
     /// <summary>
     ///   <para> Gets or sets the data for all of the cells in the spreadsheet GUI. </para>
     ///   <remarks>Backing Store for HTML</remarks>
@@ -53,9 +53,9 @@ public partial class SpreadsheetPage
     private Spreadsheet sheet = new Spreadsheet();
     private bool editingCell;
     private string[,] value { get; set; } = new string[ROWS, COLS];
+    private string[,] oldvalue { get; set; } = new string[ROWS, COLS];
 
     private string errorMessage = ""; //set the error message for every kinda error
-
 
     /// <summary> 
     /// Handler for when a cell is clicked
@@ -102,8 +102,13 @@ public partial class SpreadsheetPage
         }
     }
 
+    private void displayFormula() {
+        formulaMode = !formulaMode;
+    }
+
     private async void UpdateCellContent()
     {
+        
         string newContent = CellsBackingStore[rowSelected, colSelected];
 
         string cellName = corrdinatey + corrdinatex;
@@ -125,21 +130,25 @@ public partial class SpreadsheetPage
                 {
                     //CellsBackingStore[rowSelected, colSelected] = d.ToString();
                     value[changedRow, changedCol] = d.ToString();
+                    oldvalue[changedRow, changedCol] = d.ToString();
                 }
                 else if (val is Formula f)
                 {
                     //CellsBackingStore[rowSelected, colSelected] = f.ToString();
                     value[changedRow, changedCol] = f.ToString();
-                }
+                    oldvalue[changedRow, changedCol] = newContent;
+            }
                 else if (val is FormulaError) {
-                    await ShowErrorAlert("This is My Error!!!");
-                    value[changedRow, changedCol] = val?.ToString() ?? "";
+                    await ShowErrorAlert("Error: " + val.ToString());
+                    //value[changedRow, changedCol] = val?.ToString() ?? "";
+                    CellsBackingStore[changedRow, changedCol] = oldvalue[changedRow, changedCol];
 
                 }
                 else
                 {
                     //CellsBackingStore[rowSelected, colSelected] = val?.ToString() ?? "";
                     value[changedRow, changedCol] = val?.ToString() ?? "";
+                    oldvalue[changedRow, changedCol] = newContent;
                 }
             }
        
@@ -207,7 +216,7 @@ public partial class SpreadsheetPage
                 var file = eventArgs.File;
                 if ( file is null ) { return; }
 
-                if (!Regex.IsMatch(file.Name, @"\.sprd$", RegexOptions.IgnoreCase))
+                if (!file.Name.EndsWith(".sprd", StringComparison.OrdinalIgnoreCase))
                 {
                     this.errorMessage = "Invalid file format, please upload a \".sprd\" file.";
                     StateHasChanged(); // redraw the GUI for this error message
@@ -222,6 +231,7 @@ public partial class SpreadsheetPage
 
                 this.sheet.LoadFromJson( fileContent );
                 // update webpage set @value and @BackStore
+                this.errorMessage = ""; // clear the errormessage
 
                 StateHasChanged();
             }
@@ -232,4 +242,19 @@ public partial class SpreadsheetPage
         }
     }
 
+
+
+    private async Task changeToDarkMod()
+    {
+        await JSRuntime.InvokeVoidAsync("clickChangeToDarkMod");
+    }
+
+    /// <summary>
+    /// Shut down the error window
+    /// </summary>
+    private void CloseErrorMessage()
+    {
+        this.errorMessage = ""; //clear the error message
+        StateHasChanged(); //redraw
+    }
 }
